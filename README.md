@@ -60,12 +60,31 @@ Ensure you have [Node.js](https://nodejs.org/) installed to run any local server
     ```
     Alternatively, if using an extension like Live Server in VS Code, simply open `index.html` and start the server.
 
-## 🔒 Authentication & Subscriptions
+## 🗄️ Supabase Details & How It Works
 
-Sales Saathi uses a centralized authentication architecture via Supabase. It includes:
-*   Email OTP verification for seamless onboarding.
-*   Route guards to protect premium features (`dashboard.html`, `deal-risk-tracking.html`).
-*   Subscription-based feature gating (Free, Pro, Team, Enterprise tiers) integrated into the core user experience.
+Sales Saathi relies on [Supabase](https://supabase.com/) for its backend infrastructure, specifically utilizing its PostgreSQL database, Authentication, and Row Level Security (RLS) features.
+
+### Authentication Flow
+Sales Saathi uses a centralized authentication architecture via Supabase Auth:
+*   **Email OTP:** Users authenticate seamlessly via Email One-Time Passwords (OTP).
+*   **Protected Routes:** Key application pages (like `dashboard.html`, `deal-risk-tracking.html`) require an active user session.
+*   **Client-side SDK:** The Supabase JavaScript client (`@supabase/supabase-js`) is used across the frontend to interact with the database and manage user sessions securely.
+
+### Database Schema
+The database is structured to store user-specific application data. The following core tables are defined (see the `/supabase` folder for raw SQL scripts):
+
+1.  **`meetings`**: Stores scheduled meetings, including `title`, `meeting_date`, and `attendees`.
+2.  **`meeting_briefs`**: Stores AI-generated dossiers about prospects, including `prospect_name`, `company_name`, `role`, and JSON-structured `brief_content`.
+3.  **`outreach_assets`**: Stores generated follow-up emails and campaigns, including `target_account`, `campaign_type`, and `asset_content`.
+4.  **`tasks`**: Tracks user tasks with `company_name`, `task_title`, `task_description`, and `status`.
+5.  **`enterprise_leads`**: Captures inbound enterprise inquiries, tracking `company_name`, `work_email`, `team_size`, `requirements`, and `status`.
+
+### Row Level Security (RLS)
+Security is enforced directly at the database layer using PostgreSQL's Row Level Security. Every table has policies that ensure:
+*   **Data Isolation:** A user can only `SELECT`, `INSERT`, `UPDATE`, or `DELETE` rows where the `user_id` column matches their authenticated `auth.uid()`.
+*   **Unauthorized Access Prevention:** If a user is not logged in or attempts to query data belonging to someone else, Supabase automatically rejects the operation and returns an empty set or error.
+
+To apply the schema to your own Supabase project, execute the `.sql` scripts found in the `/supabase` directory within your Supabase SQL Editor.
 
 ## 🤝 Contributing
 
