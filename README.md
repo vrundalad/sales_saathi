@@ -21,11 +21,40 @@
 
 ## 📁 Project Structure
 
-*   **`/`**: Core HTML pages (`index.html`, `dashboard.html`, `pricing.html`, `features.html`, `auth.html`, `deal-risk-tracking.html`, etc.).
-*   **`/js/` & `/src/`**: Core JavaScript modules for application logic, theme management, header rendering, and AI features.
-*   **`/components/`**: Reusable UI components.
-*   **`/supabase/`**: Supabase configuration and database schema definitions.
-*   **`/scripts/` & `*.cjs`**: Utility scripts for build steps, link updates, and UI hotfixes.
+Here is a quick breakdown of all the key files and directories in the project:
+
+### 🌐 Core Frontend Pages (HTML)
+*   **`index.html`**: The main landing page / hero section of the application.
+*   **`dashboard.html`**: The core command center where reps see upcoming meetings, tasks, and pipeline health.
+*   **`auth.html`**: The main authentication portal (Login / Sign Up flows).
+*   **`features.html`**: Marketing page detailing the AI agentic features (Briefs, CRM sync, etc.).
+*   **`pricing.html`**: The tiered pricing page with monthly/yearly toggles.
+*   **`solutions.html`**: Landing page tailored to specific use-cases or industries.
+*   **`ai-autopilot.html`**: Dedicated page showcasing the automated AI follow-up and CRM orchestration.
+*   **`deal-risk-tracking.html`**: Dashboard view specifically for tracking pipeline health and AI risk scores.
+*   **`resources.html`**: The blog, guides, and customer success resources hub.
+*   **`contact.html`**: The enterprise sales contact form.
+*   **`payment.html`**: The checkout/subscription upgrade page.
+*   **`settings.html`**: User profile, workspace configuration, and integration settings.
+*   **`verify.html`**: The email OTP (One Time Password) verification screen.
+*   **`header.html` / `social-proof.html`**: Reusable component files used to inject the navbar and logos across multiple pages.
+
+### 🧠 JavaScript Logic & Functionality
+*   **`/js/` & `/src/`**: Contains the core logic for the application (e.g., `theme-manager.js` for dark mode, UI state handlers).
+*   **`ai-autopilot.js`**: Specifically handles the interactions and mock data for the AI Autopilot features.
+*   **`signup.js`**: Handles form validation and state transitions during the user onboarding process.
+*   **`inject.js`**: A utility script used to dynamically load the header/footer components into the static HTML pages.
+
+### ⚙️ Architecture & Backend
+*   **`/supabase/`**: Contains the `.sql` migration files and documentation for your database schema.
+*   **`supabase_schema.json`**: A JSON representation of your database table structures.
+*   **`.env`**: Stores your private API keys (like `SUPABASE_URL` and `SUPABASE_ANON_KEY`).
+*   **`package.json`**: Lists your Node.js dependencies and custom npm scripts.
+
+### 🛠️ Utility & Build Scripts (`.cjs` & `.mjs`)
+*   **`fix-*.cjs`**: Node.js scripts used to inject consistent styling, fix CSS bugs, or standardize Alpine.js logic across multiple HTML files at once.
+*   **`update-demo-links.cjs`**: Script to ensure all navigation links point to the correct local or production URLs.
+*   **`verify_supabase.mjs`**: A quick test script to ping your Supabase database and verify the connection is live.
 
 ## ⚙️ Getting Started
 
@@ -58,7 +87,7 @@ Ensure you have [Node.js](https://nodejs.org/) installed to run any local server
     ```bash
     npx serve .
     ```
-    Alternatively, if using an extension like Live Server in VS Code, simply open `index.html` and start the server.
+    This will start a local server. You can view the application in your browser at `http://localhost:3000` (or the port specified by the server). Alternatively, if using an extension like Live Server in VS Code, simply open `index.html` and start the server.
 
 ## 🗄️ Supabase Details & How It Works
 
@@ -85,6 +114,9 @@ Security is enforced directly at the database layer using PostgreSQL's Row Level
 *   **Unauthorized Access Prevention:** If a user is not logged in or attempts to query data belonging to someone else, Supabase automatically rejects the operation and returns an empty set or error.
 
 To apply the schema to your own Supabase project, execute the `.sql` scripts found in the `/supabase` directory within your Supabase SQL Editor.
+
+### 🧪 Mock Mode (Local Development)
+Sales Saathi includes a built-in "Mock Mode" for testing and demonstration purposes without requiring a live Supabase connection. When running locally or when backend services are unreachable, the UI seamlessly falls back to mock data flows (such as mock meeting schedules and generated AI briefs), ensuring stakeholders can evaluate the frontend interactions perfectly in a sandboxed environment.
 
 ## 🤝 Contributing
 
