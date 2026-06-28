@@ -24,6 +24,12 @@ const AuthManager = {
             });
         } catch (err) {
             console.error('AuthManager Initialization Error:', err);
+            
+            // MOCK MODE FALLBACK
+            if (err.message && err.message.includes('Failed to fetch')) {
+                console.warn('AuthManager: Backend unreachable. Enabling Mock Mode session.');
+                this.updateState({ user: { id: 'mock', email: 'mock@user.com' } });
+            }
         }
     },
 

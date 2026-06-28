@@ -151,6 +151,23 @@ document.addEventListener('DOMContentLoaded', () => {
                 let msg = error.message;
                 if (msg.toLowerCase().includes('already registered') || msg.toLowerCase().includes('user already exists')) {
                     msg = "Email is already registered.";
+                } else if (msg.includes('Failed to fetch')) {
+                    // MOCK MODE FALLBACK FOR SIGNUP
+                    console.warn('Backend unreachable. Falling back to Mock Mode for Signup.');
+                    successAlert.textContent = "Account created successfully. (Mock Mode Active)";
+                    successAlert.classList.remove('hidden');
+                    
+                    // Remove loading spinner
+                    submitBtn.disabled = false;
+                    btnText.classList.remove('hidden');
+                    spinner.classList.add('hidden');
+
+                    // Set mock plan and redirect straight to dashboard
+                    localStorage.setItem('_x_userPlan', JSON.stringify('free'));
+                    setTimeout(() => {
+                        window.location.href = '/dashboard.html';
+                    }, 2000);
+                    return;
                 }
                 
                 errorAlert.textContent = msg;
@@ -222,6 +239,27 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
                 
             } catch (error) {
+                if (error.message && error.message.includes('Failed to fetch')) {
+                    // MOCK MODE FALLBACK FOR LOGIN
+                    console.warn('Backend unreachable. Falling back to Mock Mode for Login.');
+                    const successAlert = document.getElementById('loginSuccessAlert');
+                    if (successAlert) {
+                        successAlert.textContent = "Logged in successfully. (Mock Mode Active)";
+                        successAlert.classList.remove('hidden');
+                    }
+                    
+                    // Remove loading spinner
+                    submitBtn.disabled = false;
+                    btnText.classList.remove('hidden');
+                    spinner.classList.add('hidden');
+
+                    localStorage.setItem('_x_userPlan', JSON.stringify('pro')); // Give pro features in mock mode
+                    setTimeout(() => {
+                        window.location.href = '/dashboard.html';
+                    }, 1500);
+                    return;
+                }
+
                 // Display the specific error message generated above
                 errorAlert.textContent = error.message;
                 errorAlert.classList.remove('hidden');

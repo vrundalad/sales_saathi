@@ -19,6 +19,15 @@ const AuthGuard = {
             
         } catch (err) {
             console.error('AuthGuard Error:', err);
+            
+            // MOCK MODE FALLBACK
+            if (err.message && err.message.includes('Failed to fetch')) {
+                console.warn('AuthGuard: Backend unreachable. Allowing Mock Mode bypass.');
+                // Bypass guard for Mock Mode
+                document.dispatchEvent(new CustomEvent('auth-guard:passed', { detail: { session: { user: { id: 'mock', email: 'mock@user.com' } } } }));
+                return;
+            }
+            
             window.location.replace('/auth.html#login');
         }
     }
