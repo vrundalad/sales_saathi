@@ -105,72 +105,42 @@ document.addEventListener('DOMContentLoaded', () => {
             spinner.classList.remove('hidden');
             
             try {
-                // 1. Supabase Auth Signup
-                const { data: authData, error: authError } = await authHelper.signUp(email, password, { full_name: fullName });
-                
-                if (authError) {
-                    throw new Error(authError.message);
-                }
-                
-                // Supabase security feature: If user exists, it returns success but empty identities array
-                // and does NOT send a new email. We must catch this to prevent silent failure.
-                if (authData?.user?.identities && authData.user.identities.length === 0) {
-                    throw new Error("Email is already registered. Please log in.");
-                }
-                
-                // 2. Save user profile in public.users table
-                if (authData?.user) {
-                    const { error: profileError } = await supabase
-                        .from('users')
-                        .insert([{
-                            id: authData.user.id,
-                            full_name: fullName,
-                            email: email,
-                            created_at: new Date().toISOString()
-                        }]);
-                        
-                    if (profileError) {
-                        console.error('Error saving user profile:', profileError);
-                    }
-                }
-                
-                // Success
-                successAlert.textContent = "Account created successfully. Please verify your email.";
-                successAlert.classList.remove('hidden');
-                
-                // Store email temporarily so verify page knows who to verify
-                sessionStorage.setItem('verifyEmail', email);
-                
-                // Redirect user to the verification pending page
+                // Simulate Network Delay
                 setTimeout(() => {
-                    window.location.href = 'verify.html';
-                }, 2000);
-                
-            } catch (error) {
-                // Determine user-friendly error message
-                let msg = error.message;
-                if (msg.toLowerCase().includes('already registered') || msg.toLowerCase().includes('user already exists')) {
-                    msg = "Email is already registered.";
-                } else if (msg.includes('Failed to fetch')) {
-                    // MOCK MODE FALLBACK FOR SIGNUP
-                    console.warn('Backend unreachable. Falling back to Mock Mode for Signup.');
-                    successAlert.textContent = "Account created successfully. (Mock Mode Active)";
+                    const users = JSON.parse(localStorage.getItem('mock_users') || '{}');
+                    if (users[email]) {
+                        errorAlert.textContent = "Email is already registered.";
+                        errorAlert.classList.remove('hidden');
+                        
+                        submitBtn.disabled = false;
+                        btnText.classList.remove('hidden');
+                        spinner.classList.add('hidden');
+                        return;
+                    }
+                    
+                    // Save user to localStorage
+                    users[email] = {
+                        id: 'usr_' + Math.random().toString(36).substr(2, 9),
+                        full_name: fullName,
+                        email: email,
+                        password: password
+                    };
+                    localStorage.setItem('mock_users', JSON.stringify(users));
+                    
+                    successAlert.textContent = "Account created successfully.";
                     successAlert.classList.remove('hidden');
                     
-                    // Remove loading spinner
-                    submitBtn.disabled = false;
-                    btnText.classList.remove('hidden');
-                    spinner.classList.add('hidden');
-
                     // Set mock plan and redirect straight to dashboard
                     localStorage.setItem('_x_userPlan', JSON.stringify('free'));
+                    localStorage.setItem('mock_current_user', JSON.stringify(users[email]));
+                    
                     setTimeout(() => {
-                        window.location.href = '/dashboard.html';
-                    }, 2000);
-                    return;
-                }
+                        window.location.href = 'dashboard.html';
+                    }, 1500);
+                }, 800);
                 
-                errorAlert.textContent = msg;
+            } catch (error) {
+                errorAlert.textContent = error.message;
                 errorAlert.classList.remove('hidden');
                 
                 // Restore button state
@@ -214,57 +184,39 @@ document.addEventListener('DOMContentLoaded', () => {
             spinner.classList.remove('hidden');
             
             try {
-                // 1. Sign In using authHelper
-                const { data: authData, error: authError } = await authHelper.login(email, password);
-                
-                if (authError) {
-                    // Check if the user needs to verify their email
-                    if (authError.message.toLowerCase().includes("email not confirmed")) {
-                        throw new Error("Please verify your email before logging in.");
+                // Simulate Network Delay
+                setTimeout(() => {
+                    const users = JSON.parse(localStorage.getItem('mock_users') || '{}');
+                    const user = users[email];
+                    
+                    if (!user || user.password !== password) {
+                        errorAlert.textContent = "Invalid email or password.";
+                        errorAlert.classList.remove('hidden');
+                        
+                        submitBtn.disabled = false;
+                        btnText.classList.remove('hidden');
+                        spinner.classList.add('hidden');
+                        return;
                     }
-                    // For all other errors (e.g. invalid credentials), show standard message
-                    throw new Error("Invalid email or password.");
-                }
-                
-
-                
-                // 2. Check subscription status to determine redirection
-                const { data: sub } = await supabase.from('subscriptions').select('plan_type').eq('user_id', authData.user.id).order('created_at', { ascending: false }).limit(1).maybeSingle();
-                
-                if (sub && sub.plan_type) {
-                    localStorage.setItem('_x_userPlan', JSON.stringify(sub.plan_type));
-                    window.location.href = '/dashboard.html';
-                } else {
-                    window.location.href = '/pricing.html';
-                }
-                
-            } catch (error) {
-                if (error.message && error.message.includes('Failed to fetch')) {
-                    // MOCK MODE FALLBACK FOR LOGIN
-                    console.warn('Backend unreachable. Falling back to Mock Mode for Login.');
+                    
                     const successAlert = document.getElementById('loginSuccessAlert');
                     if (successAlert) {
-                        successAlert.textContent = "Logged in successfully. (Mock Mode Active)";
+                        successAlert.textContent = "Logged in successfully.";
                         successAlert.classList.remove('hidden');
                     }
                     
-                    // Remove loading spinner
-                    submitBtn.disabled = false;
-                    btnText.classList.remove('hidden');
-                    spinner.classList.add('hidden');
-
-                    localStorage.setItem('_x_userPlan', JSON.stringify('pro')); // Give pro features in mock mode
+                    localStorage.setItem('_x_userPlan', JSON.stringify('pro')); // Default to pro for mock
+                    localStorage.setItem('mock_current_user', JSON.stringify(user));
+                    
                     setTimeout(() => {
-                        window.location.href = '/dashboard.html';
-                    }, 1500);
-                    return;
-                }
-
-                // Display the specific error message generated above
+                        window.location.href = 'dashboard.html';
+                    }, 1000);
+                }, 800);
+                
+            } catch (error) {
                 errorAlert.textContent = error.message;
                 errorAlert.classList.remove('hidden');
                 
-                // Remove loading spinner
                 submitBtn.disabled = false;
                 btnText.classList.remove('hidden');
                 spinner.classList.add('hidden');

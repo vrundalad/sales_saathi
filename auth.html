@@ -108,22 +108,13 @@
 
     <!-- Supabase Auth Guard -->
     <script type="module">
-        import { supabase } from './src/lib/supabase.js';
-        
-        async function preventAuthAccess() {
+        function preventAuthAccess() {
             try {
-                // Check if an active session already exists
-                const { data: { session }, error } = await supabase.auth.getSession();
+                // Check if an active session already exists in localStorage
+                const mockUser = localStorage.getItem('mock_current_user');
                 
-                if (session && !error) {
-                    // Check if user has a subscription
-                    const { data: sub } = await supabase.from('subscriptions').select('*').eq('user_id', session.user.id).order('created_at', { ascending: false }).limit(1).maybeSingle();
-                    if (!sub) {
-                        window.location.replace('pricing.html');
-                    } else {
-                        if (sub.plan_type) localStorage.setItem('_x_userPlan', JSON.stringify(sub.plan_type));
-                        window.location.replace('dashboard.html');
-                    }
+                if (mockUser) {
+                    window.location.replace('dashboard.html');
                 }
             } catch (err) {
                 console.error("Auth guard error:", err);
@@ -131,23 +122,6 @@
         }
         
         preventAuthAccess();
-
-        // Listen for auth state changes (e.g. login from another tab)
-        supabase.auth.onAuthStateChange(async (event, session) => {
-            if (event === 'SIGNED_IN' || session) {
-                try {
-                    const { data: sub } = await supabase.from('subscriptions').select('*').eq('user_id', session.user.id).order('created_at', { ascending: false }).limit(1).maybeSingle();
-                    if (!sub) {
-                        window.location.replace('pricing.html');
-                    } else {
-                        if (sub.plan_type) localStorage.setItem('_x_userPlan', JSON.stringify(sub.plan_type));
-                        window.location.replace('dashboard.html');
-                    }
-                } catch (err) {
-                    window.location.replace('pricing.html');
-                }
-            }
-        });
     </script>
 </head>
 <body class="bg-white dark:bg-darkBg text-slate-900 dark:text-zinc-100 font-sans antialiased min-h-screen flex transition-colors duration-300 selection:bg-brandIndigo selection:text-white">

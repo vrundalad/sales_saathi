@@ -109,90 +109,30 @@
 
     <!-- Supabase Auth Protection -->
     <script type="module">
-        import { supabase } from './src/lib/supabase.js';
-
-        async function protectRoute() {
+        function protectRoute() {
             try {
-                // Check if a session exists
-                const { data: { session }, error } = await supabase.auth.getSession();
-
-                if (error || !session) {
+                // Check if a local session exists
+                const mockUser = localStorage.getItem('mock_current_user');
+                
+                if (!mockUser) {
                     // No session exists, redirect to login
                     window.location.replace('auth.html#login');
                     return;
                 }
-
-                // Fetch the user profile and subscription concurrently
-                const [profileRes, subRes] = await Promise.all([
-                    supabase.from('users').select('full_name').eq('id', session.user.id).single(),
-                    supabase.from('subscriptions').select('*').eq('user_id', session.user.id).order('created_at', { ascending: false }).limit(1).maybeSingle()
-                ]);
-
-                // 1. Sync User Profile
-                if (profileRes.data && profileRes.data.full_name) {
-                    localStorage.setItem('_x_userName', JSON.stringify(profileRes.data.full_name));
+                
+                const user = JSON.parse(mockUser);
+                if (user.full_name) {
+                    localStorage.setItem('_x_userName', JSON.stringify(user.full_name));
+                }
+                
+                // Read user plan from localStorage
+                let plan = localStorage.getItem('_x_userPlan');
+                if (!plan) {
+                    plan = JSON.stringify('free');
+                    localStorage.setItem('_x_userPlan', plan);
                 }
 
-                // 2. Validate Subscription
-                const sub = subRes.data;
-
-                // Sync user plan to Alpine state
-                if (sub && sub.plan_type) {
-                    localStorage.setItem('_x_userPlan', JSON.stringify(sub.plan_type));
-                }
-
-                // If no subscription record exists at all
-                if (!sub || subRes.error) {
-                    console.warn("No subscription found, redirecting to pricing.");
-                    window.location.replace('pricing.html');
-                    return;
-                }
-
-                // Check expiration
-                const now = new Date();
-
-                if (sub.subscription_status === 'trial' && sub.trial_end_date && new Date(sub.trial_end_date) < now) {
-                    // 1. Update Database Status
-                    await supabase
-                        .from('subscriptions')
-                        .update({ subscription_status: 'expired' })
-                        .eq('user_id', session.user.id);
-
-                    // 2. Show Blocking Popup
-                    const showExpiredPopup = () => {
-                        const overlay = document.createElement('div');
-                        overlay.innerHTML = `
-                            <div class="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-slate-50 dark:bg-zinc-950/90 backdrop-blur-md text-slate-200 font-sans" style="position:fixed;top:0;left:0;right:0;bottom:0;z-index:99999;">
-                                <div class="bg-white dark:bg-zinc-900 border border-zinc-800 rounded-3xl p-8 max-w-md w-full text-center shadow-2xl">
-                                    <div class="w-16 h-16 mx-auto bg-rose-500/20 text-rose-500 rounded-full flex items-center justify-center mb-6 ring-8 ring-rose-500/10">
-                                        <svg class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                                    </div>
-                                    <h2 class="text-2xl font-black mb-2 text-slate-900 dark:text-white">Trial Expired</h2>
-                                    <p class="text-zinc-400 mb-8 font-medium">Your free trial has expired. Upgrade to a premium plan to restore access to your workspace.</p>
-                                    <button onclick="window.location.replace('pricing.html')" class="w-full py-3.5 bg-indigo-600 hover:bg-indigo-500 text-slate-900 dark:text-white font-bold rounded-xl transition-all shadow-lg shadow-indigo-500/20">View Pricing Plans</button>
-                                </div>
-                            </div>
-                        `;
-                        document.body.appendChild(overlay.firstElementChild);
-
-                        const loader = document.querySelector('[x-show="!pageLoaded"]');
-                        if (loader) loader.style.display = 'none';
-                    };
-
-                    if (document.body) {
-                        showExpiredPopup();
-                    } else {
-                        document.addEventListener('DOMContentLoaded', showExpiredPopup);
-                    }
-
-                    return; // Halt route loading
-                } else if (sub.subscription_status !== 'active' && sub.subscription_status !== 'trial') {
-                    console.warn("Subscription invalid/expired, redirecting to pricing.");
-                    window.location.replace('pricing.html?status=expired');
-                    return;
-                }
-
-                // If it reaches here, the subscription is valid! Allow access.
+                // Removed subscription database checks for frontend-only mock mode
 
             } catch (err) {
                 console.error("Auth protection error:", err);
@@ -201,15 +141,11 @@
         }
 
         protectRoute();
-
-        // Listen for auth state changes to dynamically redirect if user logs out
-        supabase.auth.onAuthStateChange((event, session) => {
-            if (event === 'SIGNED_OUT' || !session) {
-                if (event === 'SIGNED_OUT') {
-                    window.location.replace('auth.html?logout=success#login');
-                } else {
-                    window.location.replace('auth.html#login');
-                }
+        
+        // Listen for local logout events if needed (optional)
+        window.addEventListener('storage', (e) => {
+            if (e.key === 'mock_current_user' && !e.newValue) {
+                window.location.replace('auth.html#login');
             }
         });
     </script>
@@ -1410,9 +1346,13 @@
                         logoutBtn.disabled = true;
 
                         try {
-                            const { error } = await supabase.auth.signOut();
-                            if (error) throw error;
-                            // onAuthStateChange in head will trigger and redirect
+                            if (window.logoutUser) {
+                                window.logoutUser();
+                            } else {
+                                localStorage.removeItem('mock_current_user');
+                                localStorage.removeItem('_x_userPlan');
+                                window.location.href = 'auth.html?logout=success#login';
+                            }
                         } catch (err) {
                             console.error('Logout failed:', err.message);
                             if (spinner) spinner.classList.add('hidden');

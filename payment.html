@@ -216,20 +216,13 @@
         import { supabase } from './src/lib/supabase.js';
 
         document.addEventListener('DOMContentLoaded', async () => {
-            // Verify Authentication State First
-            let sessionUser = null;
-            try {
-                const { data: { session } } = await supabase.auth.getSession();
-                if (!session) {
-                    window.location.href = 'auth.html#login';
-                    return;
-                }
-                sessionUser = session.user;
-            } catch (err) {
-                console.error("Auth error:", err);
+            // Verify Authentication State First (MOCK MODE)
+            const mockUserStr = localStorage.getItem('mock_current_user');
+            if (!mockUserStr) {
                 window.location.href = 'auth.html#login';
                 return;
             }
+            let sessionUser = JSON.parse(mockUserStr);
 
             // Plan definitions (Matches pricing.html)
             const planData = {
@@ -339,35 +332,13 @@
                 setTimeout(async () => {
                     
                     try {
-                        // 3. Create or Update Subscription Record
-                        const { data: existingSub } = await supabase
-                            .from('subscriptions').select('id').eq('user_id', sessionUser.id).order('created_at', { ascending: false }).limit(1).maybeSingle();
-
-                        let dbError;
-                        const payload = {
-                            user_id: sessionUser.id,
-                            plan_type: selectedPlanKey,
-                            subscription_status: 'active',
-                            payment_status: 'paid',
-                            subscription_start_date: new Date().toISOString(),
-                            trial_start_date: null,
-                            trial_end_date: null
-                        };
-
-                        if (existingSub) {
-                            const { error } = await supabase
-                                .from('subscriptions')
-                                .update(payload)
-                                .eq('user_id', sessionUser.id);
-                            dbError = error;
-                        } else {
-                            const { error } = await supabase
-                                .from('subscriptions')
-                                .insert([payload]);
-                            dbError = error;
-                        }
-
-                        if (dbError) throw dbError;
+                        // MOCK MODE UPDATE
+                        const currentUserStr = localStorage.getItem('mock_current_user');
+                        if (!currentUserStr) throw new Error("No user found");
+                        const user = JSON.parse(currentUserStr);
+                        user.plan = selectedPlanKey;
+                        user.subscription_tier = selectedPlanKey.charAt(0).toUpperCase() + selectedPlanKey.slice(1);
+                        localStorage.setItem('mock_current_user', JSON.stringify(user));
 
                         // 4. Reset button to Success State
                         spinner.classList.add('hidden');
@@ -434,11 +405,9 @@
                         requirements
                     };
 
-                    const { error } = await supabase
-                        .from('enterprise_leads')
-                        .insert([payload]);
-
-                    if (error) throw error;
+                    // MOCK MODE UPDATE
+                    // Simulate a successful enterprise submission locally
+                    console.log("Enterprise Lead Submitted:", payload);
 
                     // Success State
                     entSpinner.classList.add('hidden');

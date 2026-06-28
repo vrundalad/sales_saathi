@@ -12,23 +12,11 @@ export const SubscriptionService = {
                 return 'free';
             }
 
-            const { data, error } = await supabase
-                .from('subscriptions')
-                .select('plan_type, subscription_status')
-                .eq('user_id', userId)
-                .order('created_at', { ascending: false })
-                .limit(1)
-                .maybeSingle();
-
-            if (error) {
-                console.warn('Could not fetch subscription from Supabase:', error);
-                this.setPlan('free');
-                return 'free';
-            }
-
-            // Only honor active or trailing subscriptions
-            if (data && (data.subscription_status === 'active' || data.subscription_status === 'trailing')) {
-                const plan = data.plan_type || 'free';
+            // [MOCK MODE] Bypass Supabase network call and resolve instantly
+            const mockUserStr = localStorage.getItem('mock_current_user');
+            if (mockUserStr) {
+                const mockUser = JSON.parse(mockUserStr);
+                const plan = mockUser.plan || (mockUser.subscription_tier ? mockUser.subscription_tier.toLowerCase() : 'free');
                 this.setPlan(plan);
                 return plan;
             }

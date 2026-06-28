@@ -160,15 +160,15 @@
                         <div class="relative" x-data="{ profileOpen: false }" @click.away="profileOpen = false">
                             <button @click="profileOpen = !profileOpen" class="flex items-center gap-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-brandIndigo rounded-full pr-2">
                                 <div class="text-right hidden xl:block">
-                                    <p class="text-sm font-bold text-slate-900 dark:text-white leading-tight" x-text="$store.auth.user?.user_metadata?.full_name || 'User'"></p>
+                                    <p class="text-sm font-bold text-slate-900 dark:text-white leading-tight" x-text="$store.auth.user?.user_metadata?.full_name || $store.auth.user?.full_name || 'User'"></p>
                                     
                                     <!-- Plan Badge / Subscription Integration -->
-                                    <template x-if="$store.auth.user?.user_metadata?.subscription_tier">
-                                        <p class="text-[10px] font-semibold text-brandIndigo dark:text-indigo-400 uppercase tracking-wider" x-text="$store.auth.user.user_metadata.subscription_tier + ' Tier'"></p>
+                                    <template x-if="$store.auth.user?.user_metadata?.subscription_tier || $store.auth.user?.subscription_tier">
+                                        <p class="text-[10px] font-semibold text-brandIndigo dark:text-indigo-400 uppercase tracking-wider" x-text="($store.auth.user?.user_metadata?.subscription_tier || $store.auth.user?.subscription_tier) + ' Tier'"></p>
                                     </template>
                                 </div>
                                 <div class="w-10 h-10 rounded-full border border-slate-200 dark:border-darkBorder overflow-hidden bg-slate-100 dark:bg-darkCard">
-                                    <img :src="$store.auth.user?.user_metadata?.avatar_url || 'https://ui-avatars.com/api/?name=' + encodeURIComponent($store.auth.user?.user_metadata?.full_name || 'U') + '&background=4f46e5&color=fff&bold=true'" alt="User Avatar" class="w-full h-full object-cover" />
+                                    <img :src="$store.auth.user?.user_metadata?.avatar_url || 'https://ui-avatars.com/api/?name=' + encodeURIComponent($store.auth.user?.user_metadata?.full_name || $store.auth.user?.full_name || 'U') + '&background=4f46e5&color=fff&bold=true'" alt="User Avatar" class="w-full h-full object-cover" />
                                 </div>
                             </button>
                             <div x-show="profileOpen" x-transition.opacity.duration.200ms x-cloak class="absolute top-full right-0 mt-3 w-56 bg-white dark:bg-[#121215] border border-slate-200 dark:border-white/10 rounded-xl shadow-2xl py-2 overflow-hidden z-50">
@@ -180,7 +180,7 @@
                                 </a>
                                 
                                 <!-- Upgrade Button Integration -->
-                                <template x-if="$store.auth.user?.user_metadata?.subscription_tier === 'Free'">
+                                <template x-if="($store.auth.user?.user_metadata?.subscription_tier || $store.auth.user?.subscription_tier) === 'Free'">
                                     <a href="/pricing.html" class="block px-4 py-2.5 text-sm font-bold text-brandIndigo hover:bg-indigo-50 dark:hover:bg-brandIndigo/10 transition-colors">
                                         Upgrade Plan
                                     </a>
@@ -261,12 +261,12 @@
                         <div class="space-y-4">
                             <div class="flex items-center gap-4 mb-6 border-b border-slate-100 dark:border-white/5 pb-6">
                                 <div class="w-12 h-12 rounded-full border border-slate-200 dark:border-darkBorder overflow-hidden bg-slate-100 dark:bg-darkCard">
-                                    <img :src="$store.auth.user?.user_metadata?.avatar_url || 'https://ui-avatars.com/api/?name=' + encodeURIComponent($store.auth.user?.user_metadata?.full_name || 'U') + '&background=4f46e5&color=fff&bold=true'" alt="User Avatar" class="w-full h-full object-cover" />
+                                    <img :src="$store.auth.user?.user_metadata?.avatar_url || 'https://ui-avatars.com/api/?name=' + encodeURIComponent($store.auth.user?.user_metadata?.full_name || $store.auth.user?.full_name || 'U') + '&background=4f46e5&color=fff&bold=true'" alt="User Avatar" class="w-full h-full object-cover" />
                                 </div>
                                 <div>
-                                    <p class="text-base font-bold text-slate-900 dark:text-white leading-tight" x-text="$store.auth.user?.user_metadata?.full_name || 'User'"></p>
-                                    <template x-if="$store.auth.user?.user_metadata?.subscription_tier">
-                                        <p class="text-xs font-semibold text-brandIndigo dark:text-indigo-400 uppercase tracking-wider" x-text="$store.auth.user.user_metadata.subscription_tier + ' Tier'"></p>
+                                    <p class="text-base font-bold text-slate-900 dark:text-white leading-tight" x-text="$store.auth.user?.user_metadata?.full_name || $store.auth.user?.full_name || 'User'"></p>
+                                    <template x-if="$store.auth.user?.user_metadata?.subscription_tier || $store.auth.user?.subscription_tier">
+                                        <p class="text-xs font-semibold text-brandIndigo dark:text-indigo-400 uppercase tracking-wider" x-text="($store.auth.user?.user_metadata?.subscription_tier || $store.auth.user?.subscription_tier) + ' Tier'"></p>
                                     </template>
                                 </div>
                             </div>

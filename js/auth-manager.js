@@ -12,24 +12,14 @@ document.addEventListener('alpine:init', () => {
 const AuthManager = {
     async init() {
         try {
-            // 1. Fetch current session on load
-            const { data: { session }, error } = await supabase.auth.getSession();
-            if (error) throw error;
-            
-            this.updateState(session);
-
-            // 2. Listen for realtime auth changes
-            supabase.auth.onAuthStateChange((event, session) => {
-                this.updateState(session);
-            });
+            const mockUser = localStorage.getItem('mock_current_user');
+            if (mockUser) {
+                this.updateState({ user: JSON.parse(mockUser) });
+            } else {
+                this.updateState(null);
+            }
         } catch (err) {
             console.error('AuthManager Initialization Error:', err);
-            
-            // MOCK MODE FALLBACK
-            if (err.message && err.message.includes('Failed to fetch')) {
-                console.warn('AuthManager: Backend unreachable. Enabling Mock Mode session.');
-                this.updateState({ user: { id: 'mock', email: 'mock@user.com' } });
-            }
         }
     },
 
@@ -69,16 +59,12 @@ const AuthManager = {
 
     async logout() {
         try {
-            // 1. Sign out of Supabase
-            await supabase.auth.signOut();
+            // Clear local mock user state
+            localStorage.removeItem('mock_current_user');
+            localStorage.removeItem('_x_userPlan');
             
-            // 2. Clear old legacy local state keys just in case
-            localStorage.removeItem('_x_isLoggedIn');
-            localStorage.removeItem('_x_userName');
-            
-            // 3. Redirect user to home
-            // Check if we are on a protected route to avoid looping, but normally redirect to /
-            if (window.location.pathname.includes('dashboard') || window.location.pathname.includes('settings')) {
+            // Redirect user to home or login
+            if (window.location.pathname.includes('dashboard') || window.location.pathname.includes('settings') || window.location.pathname.includes('deal-risk-tracking')) {
                 window.location.href = '/auth.html#login';
             } else {
                 window.location.href = '/index.html';
